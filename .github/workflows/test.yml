@@ -9,5 +9,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m venv .venv && .venv/bin/pip install -q playwright && .venv/bin/playwright install --with-deps webkit
-      - env: { SHOW_TEXT: "1" }
-        run: .venv/bin/python tests/run.py webkit
+      - run: .venv/bin/python tests/run.py webkit
