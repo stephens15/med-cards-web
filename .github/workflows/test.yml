@@ -1,0 +1,12 @@
+name: Test in Safari's engine
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv .venv && .venv/bin/pip install -q playwright && .venv/bin/playwright install webkit
+      - run: .venv/bin/python tests/run.py webkit
