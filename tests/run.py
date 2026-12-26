@@ -26,7 +26,9 @@ with sync_playwright() as p:
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, accept_downloads=True)
     # Stand-in for the phone's share menu: records what it was given.
     ctx.add_init_script("""window.shared = []; navigator.canShare = () => true;
-      navigator.share = async (d) => { shared.push({title: d.title, files: d.files.map(f => [f.name, f.type, f.size])}); window.lastShared = d.files; };""")
+      navigator.share = async (d) => { shared.push({title: d.title, files: d.files.map(f => [f.name, f.type, f.size])}); window.lastShared = d.files; };
+      window.readLog = []; const W = Worker; window.Worker = class extends W { constructor(...a) { super(...a);
+        this.addEventListener('message', (e) => readLog.push(e.data.lines)); } };""")
     page = ctx.new_page()
     page.set_default_timeout(15000)
     page.on('pageerror', lambda e: problems.append(str(e)))
@@ -68,9 +70,10 @@ with sync_playwright() as p:
     button('Use photo').click()
     expect(page.get_by_label('Member ID')).to_have_value('NFH 804 217 5563', timeout=90000)
     if os.environ.get('SHOW_TEXT'):
+        # Capture exactly what the app itself hands to the reader, then read it again.
         print(page.evaluate("""async () => {
-          const r = await import('./js/reader.js'), m = await import('./js/images.js'), i = document.querySelector('.slot img');
-          return (await r.read(await m.jpeg(m.shrink(i, 1600)))).map((l) => [l.x, l.y, l.w, l.h, l.text].join(' ')).join('\\n'); }"""))
+          const { parse } = await import('./js/parser.js');
+          return JSON.stringify(window.readLog.map((l) => [l && l.map((x) => x.text), l && parse(l)])); }"""))
     for label, value in {'Card name': 'Northfield Health', 'Member name': 'DANA R WHITLOCK', 'Group number': '0078-4412',
                          'Plan': 'PPO Choice Plus', 'RxBIN': '610591', 'RxPCN': 'ADV'}.items():
         expect(page.get_by_label(label)).to_have_value(value)
