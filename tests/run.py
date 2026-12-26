@@ -67,6 +67,10 @@ with sync_playwright() as p:
         page.mouse.up()
     button('Use photo').click()
     expect(page.get_by_label('Member ID')).to_have_value('NFH 804 217 5563', timeout=90000)
+    if os.environ.get('SHOW_TEXT'):
+        print(page.evaluate("""async () => {
+          const r = await import('./js/reader.js'), m = await import('./js/images.js'), i = document.querySelector('.slot img');
+          return (await r.read(await m.jpeg(m.shrink(i, 1600)))).map((l) => [l.x, l.y, l.w, l.h, l.text].join(' ')).join('\\n'); }"""))
     for label, value in {'Card name': 'Northfield Health', 'Member name': 'DANA R WHITLOCK', 'Group number': '0078-4412',
                          'Plan': 'PPO Choice Plus', 'RxBIN': '610591', 'RxPCN': 'ADV'}.items():
         expect(page.get_by_label(label)).to_have_value(value)
